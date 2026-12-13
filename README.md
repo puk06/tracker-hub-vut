@@ -24,7 +24,22 @@ repository.
 
 ## Run
 
-Start Tracker Hub first (backend supervision is not implemented yet), then:
+The preferred way is to let Tracker Hub start and supervise the backend. Add
+this to `$XDG_CONFIG_HOME/tracker-hub/config.toml`:
+
+```toml
+[backends.vut]
+enabled = true
+exec = "/path/to/tracker-hub-vut"
+args = []
+restart = true
+```
+
+The core sets `TRACKER_HUB_BACKEND_SOCKET` and restarts the process with
+exponential backoff if it exits. Stop the core to stop the backend.
+
+For development, run the backend manually and point it at the core's backend
+socket:
 
 ```sh
 ./build/tracker-hub-vut --hub-socket /run/user/1000/tracker-hub/backend.sock
