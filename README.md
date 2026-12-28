@@ -92,8 +92,10 @@ Stop the backend before opening VIVE Hub again.
 - **Reconnect:** if Tracker Hub disconnects, the SDK server keeps running and
   the backend resends tracker metadata when the Hub reconnects.
 - **Dongle recovery:** if the SDK server cannot open the dongle or stops after
-  a dongle disconnect, the backend exits so Tracker Hub's supervisor restarts
-  it. It recovers automatically once the dongle is available again.
+  a dongle disconnect, the backend exits with status 3. Tracker Hub then marks
+  the backend unavailable instead of retrying continuously. Reconnect the
+  dongle and request a re-detection with `tracker-hubctl retry vut` (or the
+  GUI's re-detect button).
 
 ## Calibration
 

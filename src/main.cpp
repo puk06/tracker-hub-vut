@@ -17,6 +17,9 @@ using tracker_hub_vut::vut_source;
 
 namespace
 {
+// Keep in sync with tracker-hub-core's BackendSupervisor.
+constexpr int exit_dongle_unavailable = 3;
+
 volatile std::sig_atomic_t stop_requested = 0;
 
 void signal_handler(int)
@@ -100,8 +103,9 @@ int main(int argc, char ** argv)
 	{
 		LOG_ERROR("failed to start the VIVE Ultimate Tracker server");
 		LOG_ERROR("close VIVE Hub and check that the tracker dongle is connected");
+		LOG_ERROR("waiting for manual re-detection");
 		client.stop();
-		return 1;
+		return exit_dongle_unavailable;
 	}
 
 	// StartTrackerServer() can return before the SDK worker has opened the
@@ -118,9 +122,9 @@ int main(int argc, char ** argv)
 	if (not source.server_started() and not stop_requested and not client.shutdown_requested())
 	{
 		LOG_ERROR("VUT SDK server did not start; the tracker dongle may be disconnected");
-		LOG_ERROR("restarting backend so it will retry when the dongle is available");
+		LOG_ERROR("waiting for manual re-detection");
 		client.stop();
-		return 1;
+		return exit_dongle_unavailable;
 	}
 
 	while (not stop_requested and not source.stop_requested() and not client.shutdown_requested())
@@ -128,10 +132,10 @@ int main(int argc, char ** argv)
 
 	if (source.stop_requested() and not stop_requested and not client.shutdown_requested())
 	{
-		LOG_WARN("VUT SDK server stopped unexpectedly; restarting backend");
+		LOG_WARN("VUT SDK server stopped unexpectedly; waiting for manual re-detection");
 		vive::StopTrackerServer();
 		client.stop();
-		return 1;
+		return exit_dongle_unavailable;
 	}
 
 	LOG_INFO("stopping VUT backend");
