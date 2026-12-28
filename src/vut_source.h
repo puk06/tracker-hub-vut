@@ -29,6 +29,11 @@ public:
 		return stop_requested_.load();
 	}
 
+	bool server_started() const
+	{
+		return server_started_.load();
+	}
+
 	// vive::ITrackerSubscriber
 	void ServerStart() override;
 	void ServerStop() override;
@@ -67,6 +72,7 @@ private:
 	std::vector<tracker> trackers;
 	std::mutex mutex;
 	std::atomic<bool> stop_requested_{false};
+	std::atomic<bool> server_started_{false};
 	std::atomic<int64_t> clock_offset_ns{0};
 	std::atomic<bool> clock_offset_ready{false};
 	std::chrono::steady_clock::time_point last_clock_refresh{};

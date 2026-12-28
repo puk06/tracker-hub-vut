@@ -4,6 +4,7 @@
 
 #include "ultimate_tracker.h"
 
+#include <chrono>
 #include <csignal>
 #include <cstdlib>
 #include <filesystem>
@@ -103,8 +104,35 @@ int main(int argc, char ** argv)
 		return 1;
 	}
 
+	// StartTrackerServer() can return before the SDK worker has opened the
+	// dongle. Wait for the ServerStart callback so a failed asynchronous
+	// open causes this process to exit and be restarted by the supervisor.
+	const auto startup_deadline = std::chrono::steady_clock::now() + std::chrono::seconds(5);
+	while (not source.server_started() and
+	       not stop_requested and
+	       not source.stop_requested() and
+	       not client.shutdown_requested() and
+	       std::chrono::steady_clock::now() < startup_deadline)
+		std::this_thread::sleep_for(std::chrono::milliseconds(100));
+
+	if (not source.server_started() and not stop_requested and not client.shutdown_requested())
+	{
+		LOG_ERROR("VUT SDK server did not start; the tracker dongle may be disconnected");
+		LOG_ERROR("restarting backend so it will retry when the dongle is available");
+		client.stop();
+		return 1;
+	}
+
 	while (not stop_requested and not source.stop_requested() and not client.shutdown_requested())
 		std::this_thread::sleep_for(std::chrono::milliseconds(100));
+
+	if (source.stop_requested() and not stop_requested and not client.shutdown_requested())
+	{
+		LOG_WARN("VUT SDK server stopped unexpectedly; restarting backend");
+		vive::StopTrackerServer();
+		client.stop();
+		return 1;
+	}
 
 	LOG_INFO("stopping VUT backend");
 	vive::StopTrackerServer();

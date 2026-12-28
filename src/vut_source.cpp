@@ -96,11 +96,13 @@ void vut_source::set_client(backend_client & value)
 
 void vut_source::ServerStart()
 {
+	server_started_ = true;
 	LOG_INFO("VUT tracker server started");
 }
 
 void vut_source::ServerStop()
 {
+	server_started_ = false;
 	LOG_INFO("VUT tracker server stopped");
 	stop_requested_ = true;
 }
